@@ -1,0 +1,136 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Django Music Player</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* General Card and Layout Styles */
+        .player-card { 
+            background-color: #ffffff; 
+            border-radius: 1rem; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
+        }
+        
+        /* === SMALL CENTERED SQUARE IMAGE STYLES === */
+        .album-art-wrapper {
+            /* Ensures the wrapper itself is centered within its parent column */
+            display: flex;
+            justify-content: center;
+        }
+
+        .album-art-container {
+            position: relative;
+            width: 100%; /* Takes full width of its parent column (e.g., col-8) */
+            max-width: 300px; /* NEW: Limits the maximum size of the square */
+            
+            /* 1:1 Aspect Ratio Trick */
+            padding-top: 100%; 
+            height: 0; 
+            overflow: hidden; 
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            background-color: #000; /* Background color for contained images */
+        }
+        .album-art {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* 'contain' ensures the whole image is visible (not cropped) */
+            object-fit: contain; 
+            transition: transform 0.3s ease-in-out;
+        }
+        .album-art-container:hover .album-art {
+            transform: scale(0.98); 
+        }
+        /* ========================================= */
+        
+        .control-btn { font-size: 1.5rem; transition: transform 0.1s; }
+        .control-btn:hover { transform: scale(1.05); }
+        .playlist-item { cursor: pointer; transition: background-color 0.1s; }
+        .playlist-item:hover { background-color: #f1f1f1; }
+        .playlist-item.active { background-color: #0d6efd; color: white; font-weight: bold; }
+        .playlist-item.active .text-muted { color: #dee2e6 !important; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                
+                <div class="player-card p-4 mb-4">
+                    <h1 class="text-center mb-4">🎶 Advanced Django Player</h1>
+                    <a href="{% url 'add_song' %}" class="btn btn-sm btn-outline-primary mb-3">
+                        <i class="fas fa-upload"></i> Upload Song
+                    </a>
+                    
+                    <audio id="audio-player" src="" preload="auto"></audio>
+
+                    <div class="row justify-content-center">
+                        <div class="col-8 col-sm-6 col-md-5 album-art-wrapper">
+                            <div class="album-art-container">
+                                {% with default_art_url=MEDIA_URL|add:'default_art.png' %}
+                                    <img id="current-album-art" class="album-art" 
+                                        src="{{ default_art_url }}" alt="Album Art">
+                                {% endwith %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center mb-3">
+                        <h4 id="current-title" class="fw-bold">Welcome!</h4>
+                        <p id="current-artist" class="text-muted">Select a song to play.</p>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between small text-muted">
+                        <span id="current-time">0:00</span>
+                        <input type="range" id="progress-bar" value="0" min="0" max="100" class="form-range mx-2">
+                        <span id="duration">0:00</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-center align-items-center mt-3">
+                        <button class="btn btn-outline-secondary control-btn mx-3" id="prev-btn" title="Previous"><i class="fas fa-backward"></i></button>
+                        <button class="btn btn-primary control-btn rounded-circle p-3 mx-4" id="play-pause-btn" title="Play/Pause" style="width: 70px; height: 70px;">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button class="btn btn-outline-secondary control-btn mx-3" id="next-btn" title="Next"><i class="fas fa-forward"></i></button>
+                    </div>
+                </div>
+                
+                <div class="player-card p-3">
+                    <h5>Playlist ({% firstof songs.count 0 %} Tracks)</h5>
+                    <ul class="list-group list-group-flush" id="playlist-container">
+                        {% for song in songs %}
+                        {% with default_art_url=MEDIA_URL|add:'default_art.png' %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center playlist-item" 
+                            data-index="{{ forloop.counter0 }}" 
+                            data-title="{{ song.title }}"
+                            data-artist="{{ song.artist }}"
+                            data-url="{{ song.audio_file.url }}"
+                            data-image="{{ song.album_art.url|default:default_art_url }}" 
+                        >
+                            <div>
+                                <i class="fas fa-music me-2"></i>
+                                {{ song.title }} 
+                                <small class="text-muted">by {{ song.artist }}</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">Play</span>
+                        </li>
+                        {% endwith %}
+                        {% empty %}
+                        <li class="list-group-item text-center text-muted">No songs uploaded yet. Use the "Upload Song" button above.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{% static 'js/player.js' %}"></script>
+</body>
+</html>
